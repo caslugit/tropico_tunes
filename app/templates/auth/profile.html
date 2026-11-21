@@ -1,2 +1,48 @@
-{% extends 'base.html' %}{% from 'macros.html' import csrf %}{% block title %}Minha conta — TRÓPICO{% endblock %}{% block content %}<section class="account page-shell"><div class="account-nav"><span>OLÁ, {{ current_user.name.split()[0]|upper }}</span><h1>Minha conta</h1><a class="active" href="{{ url_for('auth.profile') }}">Perfil e endereços</a><a href="{{ url_for('orders.my_orders') }}">Meus pedidos</a>{% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">Painel administrativo</a>{% endif %}<form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="text-btn">Sair da conta</button></form></div><div><div class="panel"><h2>Seus dados</h2><form method="post">{{ csrf() }}<div class="form-row"><label>Nome<input name="name" value="{{ current_user.name }}"></label><label>Telefone<input name="phone" value="{{ current_user.phone or '' }}"></label></div><label>E-mail<input value="{{ current_user.email }}" disabled></label><button class="btn">Salvar alterações</button></form></div><div class="panel"><h2>Endereços</h2>{% for address in current_user.addresses %}<div class="address"><b>{{ address.label }}</b><span>{{ address.formatted }}</span><small>CEP {{ address.zip_code }}</small></div>{% endfor %}<details><summary>+ Adicionar endereço</summary><form method="post" action="{{ url_for('auth.add_address') }}">{{ csrf() }}<div class="form-row"><label>Rua<input name="street" required></label><label>Número<input name="number" required></label></div><div class="form-row"><label>Bairro<input name="neighborhood" required></label><label>Cidade<input name="city" required></label></div><div class="form-row"><label>UF<input name="state" maxlength="2" required></label><label>CEP<input name="zip_code" required></label></div><label>Complemento<input name="complement"></label><button class="btn">Adicionar</button></form></details></div></div></section>{% endblock %}
-
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf %}
+{% block title %}Minha conta — TRÓPICO{% endblock %}
+{% block content %}
+<section class="account page-shell">
+  <div class="account-nav">
+    <span>OLÁ, {{ current_user.name.split()[0]|upper }}</span>
+    <h1>Minha conta</h1>
+    <a class="active" href="{{ url_for('auth.profile') }}">Perfil e endereços</a>
+    <a href="{{ url_for('orders.my_orders') }}">Meus pedidos</a>
+    {% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">Painel administrativo</a>{% endif %}
+    <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="text-btn">Sair da conta</button></form>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Seus dados</h2>
+      <form method="post">
+        {{ csrf() }}
+        <div class="form-row"><label>Nome<input name="name" value="{{ current_user.name }}"></label><label>Telefone<input name="phone" value="{{ current_user.phone or '' }}"></label></div>
+        <label>E-mail<input value="{{ current_user.email }}" disabled></label>
+        <button class="btn">Salvar alterações</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>Endereços</h2>
+      {% for address in current_user.addresses %}<div class="address"><b>{{ address.label }}</b><span>{{ address.formatted }}</span><small>CEP {{ address.zip_code }}</small></div>{% endfor %}
+      <details class="address-details">
+        <summary>+ Adicionar endereço</summary>
+        <form method="post" action="{{ url_for('auth.add_address') }}" data-address-form>
+          {{ csrf() }}
+          <div class="address-assistant">
+            <div><b>Encontre seu endereço</b><span>Digite o CEP ou permita uma localização aproximada.</span></div>
+            <button type="button" class="location-button" data-use-location>⌖ Usar minha localização</button>
+          </div>
+          <label>CEP<input name="zip_code" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" required data-cep></label>
+          <p class="address-status" role="status" aria-live="polite" data-address-status>Preencha o CEP para buscar rua, bairro, cidade e estado.</p>
+          <div class="form-row"><label>Rua<input name="street" autocomplete="address-line1" required></label><label>Número<input name="number" autocomplete="address-line2" required></label></div>
+          <div class="form-row"><label>Bairro<input name="neighborhood" required></label><label>Cidade<input name="city" autocomplete="address-level2" required></label></div>
+          <div class="form-row"><label>UF<input name="state" autocomplete="address-level1" maxlength="2" required></label><label>Complemento<input name="complement" autocomplete="address-line3"></label></div>
+          <small class="address-attribution" data-address-attribution hidden>Localização aproximada por <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Confirme os dados antes de salvar.</small>
+          <button class="btn">Adicionar endereço</button>
+        </form>
+      </details>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/address.js', v='20261121-1') }}"></script>{% endblock %}

@@ -1,3 +1,5 @@
+import re
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
@@ -80,10 +82,16 @@ def profile():
 @login_required
 def add_address():
     required = ["street", "number", "neighborhood", "city", "state", "zip_code"]
-    if any(not request.form.get(field, "").strip() for field in required):
+    values = {field: request.form.get(field, "").strip() for field in required}
+    zip_digits = re.sub(r"\D", "", values["zip_code"])
+    if any(not values[field] for field in required):
         flash("Preencha todos os campos obrigatórios do endereço.", "error")
+    elif len(zip_digits) != 8 or len(values["state"]) != 2:
+        flash("Informe um CEP e uma UF válidos.", "error")
     else:
-        address = Address(user_id=current_user.id, **{field: request.form.get(field, "").strip() for field in required}, complement=request.form.get("complement", "").strip())
+        values["zip_code"] = f"{zip_digits[:5]}-{zip_digits[5:]}"
+        values["state"] = values["state"].upper()
+        address = Address(user_id=current_user.id, **values, complement=request.form.get("complement", "").strip())
         db.session.add(address)
         db.session.commit()
         flash("Endereço adicionado.", "success")
