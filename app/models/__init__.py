@@ -201,6 +201,15 @@ class Order(db.Model):
     def number(self):
         return f"TRP-{self.id:06d}"
 
+    @property
+    def tracking_step(self):
+        """Return the current position in the simple three-step delivery timeline."""
+        if self.status == "entregue":
+            return 3
+        if self.status == "enviado":
+            return 2
+        return 1
+
 
 class OrderItem(db.Model):
     __tablename__ = "order_items"

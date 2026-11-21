@@ -1,2 +1,37 @@
-{% extends 'base.html' %}{% block title %}{{ order.number }} — TRÓPICO{% endblock %}{% block content %}<section class="page-shell"><div class="page-title"><span>PEDIDO {{ order.number }}</span><h1>{{ order.status|capitalize }}</h1><p>Realizado em {{ order.created_at.strftime('%d/%m/%Y às %H:%M') }}</p></div><div class="detail-grid"><div><section class="panel"><h2>Peças</h2>{% for item in order.items %}<div class="order-product"><img src="{{ item.variant.product.main_image }}"><p><b>{{ item.quantity }}× {{ item.product_name }}</b><span>{{ item.size_name }} · {{ item.color_name }}</span></p><strong>R$ {{ '%.2f'|format(item.unit_price * item.quantity)|replace('.', ',') }}</strong></div>{% endfor %}</section><section class="panel"><h2>Entrega</h2><p>{{ order.address_text }}</p>{% if order.shipment %}<div class="tracking"><span>Transportadora</span><b>{{ order.shipment.carrier }}</b><span>Rastreio</span><b>{{ order.shipment.tracking_code or 'Disponível após o envio' }}</b><span>Previsão</span><b>{{ order.shipment.estimated_delivery.strftime('%d/%m/%Y') if order.shipment.estimated_delivery else 'A confirmar' }}</b></div>{% endif %}</section></div><aside class="summary"><span>VALORES</span><div><p>Subtotal</p><b>R$ {{ '%.2f'|format(order.subtotal)|replace('.', ',') }}</b></div><div><p>Desconto</p><b>− R$ {{ '%.2f'|format(order.discount)|replace('.', ',') }}</b></div><div><p>Frete</p><b>R$ {{ '%.2f'|format(order.shipping_cost)|replace('.', ',') }}</b></div><hr><div><h3>Total</h3><h3>R$ {{ '%.2f'|format(order.total)|replace('.', ',') }}</h3></div><p>Pagamento: {{ order.payment.method|upper }} · {{ order.payment.status }}</p></aside></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ order.number }} — TRÓPICO{% endblock %}
+{% block content %}
+<section class="page-shell">
+  <div class="page-title">
+    <span>PEDIDO {{ order.number }}</span>
+    <h1>{{ order.status|capitalize }}</h1>
+    <p>Realizado em {{ order.created_at.strftime('%d/%m/%Y às %H:%M') }}</p>
+  </div>
+
+  {% if order.status == 'cancelado' %}
+    <div class="order-cancelled">Este pedido foi cancelado.</div>
+  {% else %}
+    <section class="delivery-progress" aria-label="Acompanhamento da entrega">
+      <div class="progress-line" aria-hidden="true"><span style="width:{{ ((order.tracking_step - 1) / 2 * 100)|int }}%"></span></div>
+      <div class="progress-step complete">
+        <i>✓</i><b>Pedido realizado</b><span>Recebemos seu pedido</span>
+      </div>
+      <div class="progress-step {% if order.tracking_step >= 2 %}complete{% endif %}">
+        <i>{% if order.tracking_step >= 2 %}✓{% else %}2{% endif %}</i><b>Em entrega</b><span>Seu pedido está a caminho</span>
+      </div>
+      <div class="progress-step {% if order.tracking_step >= 3 %}complete{% endif %}">
+        <i>{% if order.tracking_step >= 3 %}✓{% else %}3{% endif %}</i><b>Entregue</b><span>Pedido no destino</span>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel"><h2>Peças</h2>{% for item in order.items %}<div class="order-product"><img src="{{ item.variant.product.main_image }}"><p><b>{{ item.quantity }}× {{ item.product_name }}</b><span>{{ item.size_name }} · {{ item.color_name }}</span></p><strong>R$ {{ '%.2f'|format(item.unit_price * item.quantity)|replace('.', ',') }}</strong></div>{% endfor %}</section>
+      <section class="panel"><h2>Entrega</h2><p>{{ order.address_text }}</p>{% if order.shipment %}<div class="tracking"><span>Transportadora</span><b>{{ order.shipment.carrier }}</b><span>Rastreio</span><b>{{ order.shipment.tracking_code or 'Disponível após o envio' }}</b><span>Previsão</span><b>{{ order.shipment.estimated_delivery.strftime('%d/%m/%Y') if order.shipment.estimated_delivery else 'A confirmar' }}</b></div>{% endif %}</section>
+    </div>
+    <aside class="summary"><span>VALORES</span><div><p>Subtotal</p><b>R$ {{ '%.2f'|format(order.subtotal)|replace('.', ',') }}</b></div><div><p>Desconto</p><b>− R$ {{ '%.2f'|format(order.discount)|replace('.', ',') }}</b></div><div><p>Frete</p><b>R$ {{ '%.2f'|format(order.shipping_cost)|replace('.', ',') }}</b></div><hr><div><h3>Total</h3><h3>R$ {{ '%.2f'|format(order.total)|replace('.', ',') }}</h3></div><p>Pagamento: {{ order.payment.method|upper }} · {{ order.payment.status }}</p></aside>
+  </div>
+</section>
+{% endblock %}
 

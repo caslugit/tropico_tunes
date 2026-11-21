@@ -16,18 +16,21 @@ def register():
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        role = request.form.get("role", "customer").strip().lower()
         if len(name) < 2 or "@" not in email or len(password) < 8:
             flash("Preencha nome, e-mail válido e uma senha de ao menos 8 caracteres.", "error")
+        elif role not in {"customer", "admin"}:
+            flash("Escolha um tipo de conta válido.", "error")
         elif User.query.filter_by(email=email).first():
             flash("Este e-mail já está cadastrado.", "error")
         else:
-            user = User(name=name, email=email, phone=request.form.get("phone", "").strip())
+            user = User(name=name, email=email, phone=request.form.get("phone", "").strip(), role=role)
             user.set_password(password)
             db.session.add(user)
             db.session.commit()
             login_user(user)
             flash("Bem-vindo à TRÓPICO!", "success")
-            return redirect(url_for("shop.home"))
+            return redirect(url_for("admin.dashboard") if user.is_admin else url_for("shop.home"))
     return render_template("auth/register.html")
 
 

@@ -11,6 +11,19 @@
     <h1>Faça parte do Trópico.</h1>
     <form method="post">
       {{ csrf() }}
+      <fieldset class="account-type">
+        <legend>Como você quer se cadastrar?</legend>
+        <div class="account-type-options">
+          <label class="account-type-card">
+            <input type="radio" name="role" value="customer" checked>
+            <span><b>Cliente</b><small>Comprar e acompanhar meus pedidos</small></span>
+          </label>
+          <label class="account-type-card">
+            <input type="radio" name="role" value="admin">
+            <span><b>Administrador</b><small>Gerenciar loja, estoque e entregas</small></span>
+          </label>
+        </div>
+      </fieldset>
       <label>Nome completo<input name="name" required minlength="2"></label>
       <label>E-mail<input type="email" name="email" required></label>
       <label>Telefone<input name="phone"></label>
