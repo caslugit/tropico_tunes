@@ -1,6 +1,8 @@
 from app import create_app
 from app.extensions import db
-from app.models import Order, User
+from decimal import Decimal
+
+from app.models import Category, Color, Order, OrderItem, Product, ProductVariant, Review, Size, User
 from config import TestConfig
 
 
@@ -117,4 +119,94 @@ def test_address_normalizes_zip_code_and_state():
         assert response.status_code == 302
         assert user.addresses[0].zip_code == "01001-000"
         assert user.addresses[0].state == "SP"
+
+
+def create_purchased_product(user):
+    category = Category(name="Camisetas", slug="camisetas")
+    size = Size(name="M", sort_order=1)
+    color = Color(name="Preto", hex_code="#000000")
+    product = Product(
+        name="Camiseta Teste",
+        slug="camiseta-teste",
+        description="Uma camiseta para testes.",
+        price=Decimal("159.90"),
+        category=category,
+    )
+    variant = ProductVariant(product=product, size=size, color=color, sku="CAM-TESTE-M", stock=5)
+    order = Order(
+        user_id=user.id,
+        address_text="Rua Teste, 10",
+        status="pagamento aprovado",
+        subtotal=product.price,
+        discount=Decimal("0.00"),
+        shipping_cost=Decimal("0.00"),
+        total=product.price,
+    )
+    db.session.add_all([product, variant, order])
+    db.session.flush()
+    db.session.add(OrderItem(
+        order_id=order.id,
+        variant_id=variant.id,
+        product_name=product.name,
+        size_name=size.name,
+        color_name=color.name,
+        quantity=1,
+        unit_price=product.price,
+    ))
+    db.session.commit()
+    return product
+
+
+def test_customer_can_publish_and_update_review_for_purchased_product():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        user = User(name="Cliente", email="avaliacao@teste.com", role="customer")
+        user.set_password("Senha@123")
+        db.session.add(user)
+        db.session.commit()
+        product = create_purchased_product(user)
+
+        client = app.test_client()
+        client.post("/login", data={"email": user.email, "password": "Senha@123"})
+        product_page = client.get(f"/produto/{product.slug}")
+        assert product_page.status_code == 200
+        assert b"Avalie sua compra" in product_page.data
+
+        response = client.post(
+            f"/produto/{product.slug}/avaliacao",
+            data={"rating": "5", "comment": "Qualidade excelente e ótimo caimento."},
+        )
+        assert response.status_code == 302
+        assert Review.query.one().rating == 5
+        assert product.average_rating == 5
+        assert "Qualidade excelente" in client.get(f"/produto/{product.slug}").get_data(as_text=True)
+
+        client.post(
+            f"/produto/{product.slug}/avaliacao",
+            data={"rating": "4", "comment": "Muito boa, mas o tamanho ficou um pouco amplo."},
+        )
+        assert Review.query.count() == 1
+        assert Review.query.one().rating == 4
+
+
+def test_review_requires_a_verified_purchase():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        user = User(name="Cliente", email="semcompra@teste.com", role="customer")
+        user.set_password("Senha@123")
+        category = Category(name="Acessórios", slug="acessorios")
+        product = Product(name="Gorro", slug="gorro", description="Gorro teste.", price=Decimal("99.90"), category=category)
+        db.session.add_all([user, product])
+        db.session.commit()
+
+        client = app.test_client()
+        client.post("/login", data={"email": user.email, "password": "Senha@123"})
+        response = client.post(
+            f"/produto/{product.slug}/avaliacao",
+            data={"rating": "5", "comment": "Eu gostei bastante deste produto."},
+        )
+        assert response.status_code == 302
+        assert Review.query.count() == 0
 

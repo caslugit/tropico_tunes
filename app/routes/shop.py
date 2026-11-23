@@ -1,7 +1,9 @@
 from sqlalchemy import or_
-from flask import Blueprint, render_template, request
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 
-from app.models import Category, Color, Product, ProductVariant, Size
+from app.extensions import db
+from app.models import Category, Color, Order, OrderItem, Product, ProductVariant, Review, Size
 
 
 shop_bp = Blueprint("shop", __name__)
@@ -52,5 +54,55 @@ def catalog():
 def product_detail(slug):
     product = Product.query.filter_by(slug=slug, active=True).first_or_404()
     related = Product.query.filter(Product.category_id == product.category_id, Product.id != product.id, Product.active.is_(True)).limit(4).all()
-    return render_template("shop/product.html", product=product, related=related)
+    current_review = None
+    can_review = False
+    if current_user.is_authenticated:
+        current_review = Review.query.filter_by(user_id=current_user.id, product_id=product.id).first()
+        can_review = _customer_bought_product(current_user.id, product.id)
+    return render_template(
+        "shop/product.html",
+        product=product,
+        related=related,
+        current_review=current_review,
+        can_review=can_review,
+    )
+
+
+@shop_bp.post("/produto/<slug>/avaliacao")
+def save_review(slug):
+    product = Product.query.filter_by(slug=slug, active=True).first_or_404()
+    if not current_user.is_authenticated:
+        flash("Entre na sua conta para avaliar este produto.", "info")
+        return redirect(url_for("auth.login", next=url_for("shop.product_detail", slug=slug)))
+    if not _customer_bought_product(current_user.id, product.id):
+        flash("A avaliaÃ§Ã£o Ã© liberada depois da compra do produto.", "error")
+        return redirect(url_for("shop.product_detail", slug=slug, _anchor="avaliacoes"))
+
+    rating = request.form.get("rating", type=int)
+    comment = request.form.get("comment", "").strip()
+    if rating not in range(1, 6):
+        flash("Escolha uma nota de 1 a 5 estrelas.", "error")
+    elif not 10 <= len(comment) <= 1000:
+        flash("Conte sua experiÃªncia em um comentÃ¡rio de 10 a 1000 caracteres.", "error")
+    else:
+        review = Review.query.filter_by(user_id=current_user.id, product_id=product.id).first()
+        if review is None:
+            review = Review(user_id=current_user.id, product_id=product.id)
+            db.session.add(review)
+        review.rating = rating
+        review.comment = comment
+        db.session.commit()
+        flash("Sua avaliaÃ§Ã£o foi publicada.", "success")
+    return redirect(url_for("shop.product_detail", slug=slug, _anchor="avaliacoes"))
+
+
+def _customer_bought_product(user_id, product_id):
+    return (
+        db.session.query(OrderItem.id)
+        .join(Order, Order.id == OrderItem.order_id)
+        .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
+        .filter(Order.user_id == user_id, ProductVariant.product_id == product_id)
+        .first()
+        is not None
+    )
 

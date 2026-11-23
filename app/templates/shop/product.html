@@ -9,7 +9,14 @@
   <div class="product-info">
     <span>{{ product.category.name|upper }}</span>
     <h1>{{ product.name }}</h1>
-    {% if product.reviews %}<div class="product-rating"><b>★ {{ '%.1f'|format((product.reviews|sum(attribute='rating')) / (product.reviews|length))|replace('.', ',') }}</b><a href="#avaliacoes">{{ product.reviews|length }} avaliações</a></div>{% endif %}
+    {% if product.reviews %}
+      <div class="product-rating" aria-label="Avaliação {{ '%.1f'|format(product.average_rating) }} de 5">
+        <b>★ {{ '%.1f'|format(product.average_rating)|replace('.', ',') }}</b>
+        <a href="#avaliacoes">{{ product.reviews|length }} {{ 'avaliação' if product.reviews|length == 1 else 'avaliações' }}</a>
+      </div>
+    {% else %}
+      <div class="product-rating"><a href="#avaliacoes">Seja a primeira pessoa a avaliar</a></div>
+    {% endif %}
     <strong class="price">R$ {{ '%.2f'|format(product.price)|replace('.', ',') }}</strong>
     <p>{{ product.description }}</p>
     {% if product.stock > 0 %}
@@ -46,6 +53,43 @@
     <div class="product-notes"><span>✦ Frete grátis acima de R$ 399</span><span>↺ Primeira troca grátis</span><span>◌ Pagamento 100% seguro (simulado)</span></div>
   </div>
 </section>
-{% if product.reviews %}<section class="reviews-section" id="avaliacoes"><div><span>AVALIAÇÕES DE QUEM COMPROU</span><h2>Caimento e experiência</h2></div><div class="review-list">{% for review in product.reviews[:3] %}<article><b>{{ '★' * review.rating }}</b><p>{{ review.comment }}</p><small>{{ review.author.name }}</small></article>{% endfor %}</div></section>{% endif %}
+<section class="reviews-section" id="avaliacoes">
+  <div class="reviews-heading">
+    <span>AVALIAÇÕES DE QUEM COMPROU</span>
+    <h2>Caimento e experiência</h2>
+    {% if product.reviews %}
+      {% set rounded_rating = product.average_rating|round(0, 'common')|int %}
+      <div class="review-score">
+        <strong>{{ '%.1f'|format(product.average_rating)|replace('.', ',') }}</strong>
+        <div><b>{{ '★' * rounded_rating }}{{ '☆' * (5 - rounded_rating) }}</b><small>{{ product.reviews|length }} {{ 'avaliação verificada' if product.reviews|length == 1 else 'avaliações verificadas' }}</small></div>
+      </div>
+    {% else %}<p>Ainda não há avaliações para esta peça.</p>{% endif %}
+  </div>
+  <div>
+    {% if can_review %}
+      <form class="review-form" method="post" action="{{ url_for('shop.save_review', slug=product.slug) }}">
+        {{ csrf() }}
+        <h3>{{ 'Edite sua avaliação' if current_review else 'Avalie sua compra' }}</h3>
+        <fieldset>
+          <legend>Sua nota</legend>
+          <div class="star-picker">
+            {% for rating in range(5, 0, -1) %}<input id="rating-{{ rating }}" type="radio" name="rating" value="{{ rating }}" {% if current_review and current_review.rating == rating %}checked{% endif %} required><label for="rating-{{ rating }}" title="{{ rating }} estrelas">★</label>{% endfor %}
+          </div>
+        </fieldset>
+        <label>Conte como foi sua experiência<textarea name="comment" minlength="10" maxlength="1000" required placeholder="Fale sobre qualidade, tamanho e caimento.">{{ current_review.comment if current_review else '' }}</textarea></label>
+        <div><small>Compra verificada</small><button class="btn" type="submit">{{ 'Atualizar avaliação' if current_review else 'Publicar avaliação' }}</button></div>
+      </form>
+    {% elif current_user.is_authenticated %}
+      <p class="review-notice">Depois que você comprar esta peça, a avaliação será liberada aqui.</p>
+    {% else %}
+      <p class="review-notice"><a href="{{ url_for('auth.login', next=request.path) }}">Entre na sua conta</a> para avaliar uma compra.</p>
+    {% endif %}
+    {% if product.reviews %}
+      <div class="review-list">
+        {% for review in product.reviews %}<article><b aria-label="{{ review.rating }} de 5 estrelas">{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</b><p>{{ review.comment }}</p><small>{{ review.author.name }} · Compra verificada</small></article>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
 <section class="section"><div class="section-heading"><div><span>COMBINA COM</span><h2>Você também pode gostar</h2></div></div><div class="product-grid">{% for item in related %}{{ product_card(item) }}{% endfor %}</div></section>
 {% endblock %}

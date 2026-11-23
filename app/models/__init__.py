@@ -74,7 +74,12 @@ class Product(db.Model):
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     images = db.relationship("ProductImage", backref="product", cascade="all, delete-orphan", order_by="ProductImage.position")
     variants = db.relationship("ProductVariant", backref="product", cascade="all, delete-orphan")
-    reviews = db.relationship("Review", backref="product", cascade="all, delete-orphan")
+    reviews = db.relationship(
+        "Review",
+        backref="product",
+        cascade="all, delete-orphan",
+        order_by="Review.created_at.desc()",
+    )
 
     @property
     def main_image(self):
@@ -83,6 +88,12 @@ class Product(db.Model):
     @property
     def stock(self):
         return sum(v.stock for v in self.variants)
+
+    @property
+    def average_rating(self):
+        if not self.reviews:
+            return None
+        return sum(review.rating for review in self.reviews) / len(self.reviews)
 
 
 class ProductImage(db.Model):
@@ -128,7 +139,10 @@ class ProductVariant(db.Model):
 
 class Review(db.Model):
     __tablename__ = "reviews"
-    __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_review_user_product"),)
+    __table_args__ = (
+        UniqueConstraint("user_id", "product_id", name="uq_review_user_product"),
+        CheckConstraint("rating BETWEEN 1 AND 5", name="ck_review_rating_range"),
+    )
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
