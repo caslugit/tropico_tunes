@@ -58,7 +58,7 @@ def product_detail(slug):
     can_review = False
     if current_user.is_authenticated:
         current_review = Review.query.filter_by(user_id=current_user.id, product_id=product.id).first()
-        can_review = _customer_bought_product(current_user.id, product.id)
+        can_review = _customer_received_product(current_user.id, product.id)
     return render_template(
         "shop/product.html",
         product=product,
@@ -74,9 +74,9 @@ def save_review(slug):
     if not current_user.is_authenticated:
         flash("Entre na sua conta para avaliar este produto.", "info")
         return redirect(url_for("auth.login", next=url_for("shop.product_detail", slug=slug)))
-    if not _customer_bought_product(current_user.id, product.id):
-        flash("A avaliaÃ§Ã£o Ã© liberada depois da compra do produto.", "error")
-        return redirect(url_for("shop.product_detail", slug=slug, _anchor="avaliacoes"))
+    if not _customer_received_product(current_user.id, product.id):
+        flash("A avaliação é liberada depois que o pedido for entregue.", "error")
+        return _review_redirect(slug)
 
     rating = request.form.get("rating", type=int)
     comment = request.form.get("comment", "").strip()
@@ -93,15 +93,26 @@ def save_review(slug):
         review.comment = comment
         db.session.commit()
         flash("Sua avaliaÃ§Ã£o foi publicada.", "success")
+    return _review_redirect(slug)
+
+
+def _review_redirect(slug):
+    return_to = request.form.get("return_to", "")
+    if return_to.startswith("/") and not return_to.startswith("//"):
+        return redirect(return_to)
     return redirect(url_for("shop.product_detail", slug=slug, _anchor="avaliacoes"))
 
 
-def _customer_bought_product(user_id, product_id):
+def _customer_received_product(user_id, product_id):
     return (
         db.session.query(OrderItem.id)
         .join(Order, Order.id == OrderItem.order_id)
         .join(ProductVariant, ProductVariant.id == OrderItem.variant_id)
-        .filter(Order.user_id == user_id, ProductVariant.product_id == product_id)
+        .filter(
+            Order.user_id == user_id,
+            Order.status == "entregue",
+            ProductVariant.product_id == product_id,
+        )
         .first()
         is not None
     )

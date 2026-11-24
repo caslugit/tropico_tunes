@@ -55,10 +55,12 @@ def test_registers_admin_and_redirects_to_panel():
 def test_order_tracking_step_follows_delivery_status():
     order = Order(status="pagamento aprovado")
     assert order.tracking_step == 1
-    order.status = "enviado"
+    order.status = "preparando pedido"
     assert order.tracking_step == 2
-    order.status = "entregue"
+    order.status = "enviado"
     assert order.tracking_step == 3
+    order.status = "entregue"
+    assert order.tracking_step == 4
 
 
 def test_authenticated_header_has_logout_and_logout_ends_session():
@@ -136,7 +138,7 @@ def create_purchased_product(user):
     order = Order(
         user_id=user.id,
         address_text="Rua Teste, 10",
-        status="pagamento aprovado",
+        status="entregue",
         subtotal=product.price,
         discount=Decimal("0.00"),
         shipping_cost=Decimal("0.00"),
@@ -173,6 +175,10 @@ def test_customer_can_publish_and_update_review_for_purchased_product():
         assert product_page.status_code == 200
         assert b"Avalie sua compra" in product_page.data
 
+        order = Order.query.filter_by(user_id=user.id).one()
+        order_page = client.get(f"/pedidos/{order.id}").get_data(as_text=True)
+        assert "Chegou a hora de avaliar" in order_page
+
         response = client.post(
             f"/produto/{product.slug}/avaliacao",
             data={"rating": "5", "comment": "Qualidade excelente e ótimo caimento."},
@@ -188,6 +194,39 @@ def test_customer_can_publish_and_update_review_for_purchased_product():
         )
         assert Review.query.count() == 1
         assert Review.query.one().rating == 4
+
+
+def test_review_is_locked_until_order_is_delivered():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        user = User(name="Cliente", email="aguardando@teste.com", role="customer")
+        user.set_password("Senha@123")
+        db.session.add(user)
+        db.session.commit()
+        product = create_purchased_product(user)
+        order = Order.query.filter_by(user_id=user.id).one()
+        order.status = "enviado"
+        db.session.commit()
+
+        client = app.test_client()
+        client.post("/login", data={"email": user.email, "password": "Senha@123"})
+        product_page = client.get(f"/produto/{product.slug}").get_data(as_text=True)
+        assert "Avalie sua compra" not in product_page
+        assert "for entregue" in product_page
+
+        response = client.post(
+            f"/produto/{product.slug}/avaliacao",
+            data={"rating": "5", "comment": "Ainda não deveria ser publicada."},
+        )
+        assert response.status_code == 302
+        assert Review.query.count() == 0
+
+        progress = client.post(f"/pedidos/{order.id}/demonstracao/avancar")
+        assert progress.status_code == 200
+        assert progress.get_json()["delivered"] is True
+        assert db.session.get(Order, order.id).status == "entregue"
+        assert "Chegou a hora de avaliar" in client.get(f"/pedidos/{order.id}").get_data(as_text=True)
 
 
 def test_review_requires_a_verified_purchase():

@@ -32,3 +32,31 @@ document.querySelectorAll('[data-size-guide]').forEach(button=>{
   dialog?.querySelector('[data-size-close]')?.addEventListener('click',()=>dialog.close());
 });
 
+document.querySelectorAll('[data-demo-tracking]').forEach(tracking=>{
+  const advance=async()=>{
+    try{
+      const response=await fetch(tracking.dataset.progressUrl,{
+        method:'POST',
+        headers:{'X-CSRFToken':tracking.dataset.csrf,'Accept':'application/json'},
+      });
+      if(!response.ok)throw new Error('Não foi possível atualizar o pedido.');
+      const result=await response.json();
+      tracking.querySelector('[data-progress-fill]').style.width=`${(result.step-1)/3*100}%`;
+      tracking.querySelectorAll('[data-progress-step]').forEach(step=>{
+        const number=Number(step.dataset.progressStep);
+        step.classList.toggle('complete',number<=result.step);
+        step.classList.toggle('current',number===result.step);
+        step.querySelector('i').textContent=number<=result.step?'✓':number;
+      });
+      const waiting=document.querySelector('[data-review-waiting]');
+      if(waiting)waiting.textContent={2:'Seu pedido está sendo preparado.',3:'Seu pedido saiu para entrega.',4:'Pedido entregue. Liberando sua avaliação…'}[result.step]||waiting.textContent;
+      if(result.delivered)setTimeout(()=>location.reload(),700);
+      else setTimeout(advance,1400);
+    }catch(error){
+      const waiting=document.querySelector('[data-review-waiting]');
+      if(waiting)waiting.textContent='Não foi possível avançar a demonstração. Atualize a página para tentar novamente.';
+    }
+  };
+  setTimeout(advance,1000);
+});
+

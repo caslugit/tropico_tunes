@@ -1,11 +1,11 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
-from app.models import Cart, Coupon, Order, OrderItem, Payment, Shipment
+from app.models import Cart, Coupon, Order, OrderItem, Payment, Review, Shipment
 from app.services.payment import SimulatedPaymentGateway
 from app.services.shipping import SimulatedShippingService
 
@@ -91,5 +91,31 @@ def my_orders():
 @login_required
 def order_detail(order_id):
     order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
-    return render_template("orders/detail.html", order=order)
+    product_ids = {item.variant.product_id for item in order.items}
+    reviews = Review.query.filter(
+        Review.user_id == current_user.id,
+        Review.product_id.in_(product_ids),
+    ).all() if product_ids else []
+    return render_template(
+        "orders/detail.html",
+        order=order,
+        reviews_by_product={review.product_id: review for review in reviews},
+    )
+
+
+@orders_bp.post("/pedidos/<int:order_id>/demonstracao/avancar")
+@login_required
+def advance_demo_order(order_id):
+    order = Order.query.filter_by(id=order_id, user_id=current_user.id).first_or_404()
+    stages = ["aguardando pagamento", "pagamento aprovado", "preparando pedido", "enviado", "entregue"]
+    if order.status in stages[:-1]:
+        order.status = stages[stages.index(order.status) + 1]
+        if order.shipment:
+            order.shipment.status = order.status
+        db.session.commit()
+    return jsonify(
+        status=order.status,
+        step=order.tracking_step,
+        delivered=order.status == "entregue",
+    )
 

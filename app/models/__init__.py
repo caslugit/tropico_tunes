@@ -217,10 +217,12 @@ class Order(db.Model):
 
     @property
     def tracking_step(self):
-        """Return the current position in the simple three-step delivery timeline."""
+        """Return the current position in the four-step delivery timeline."""
         if self.status == "entregue":
-            return 3
+            return 4
         if self.status == "enviado":
+            return 3
+        if self.status == "preparando pedido":
             return 2
         return 1
 

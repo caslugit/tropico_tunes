@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'macros.html' import csrf %}
 {% block title %}{{ order.number }} — TRÓPICO{% endblock %}
 {% block content %}
 <section class="page-shell">
@@ -11,16 +12,19 @@
   {% if order.status == 'cancelado' %}
     <div class="order-cancelled">Este pedido foi cancelado.</div>
   {% else %}
-    <section class="delivery-progress" aria-label="Acompanhamento da entrega">
-      <div class="progress-line" aria-hidden="true"><span style="width:{{ ((order.tracking_step - 1) / 2 * 100)|int }}%"></span></div>
-      <div class="progress-step complete">
-        <i>✓</i><b>Pedido realizado</b><span>Recebemos seu pedido</span>
+    <section class="delivery-progress" aria-label="Acompanhamento da entrega" {% if order.status in ['aguardando pagamento', 'pagamento aprovado', 'preparando pedido', 'enviado'] %}data-demo-tracking data-progress-url="{{ url_for('orders.advance_demo_order', order_id=order.id) }}" data-csrf="{{ csrf_token() }}"{% endif %}>
+      <div class="progress-line" aria-hidden="true"><span data-progress-fill style="width:{{ ((order.tracking_step - 1) / 3 * 100)|int }}%"></span></div>
+      <div class="progress-step complete {% if order.tracking_step == 1 %}current{% endif %}" data-progress-step="1">
+        <i>✓</i><b>Confirmado</b><span>Pagamento aprovado</span>
       </div>
-      <div class="progress-step {% if order.tracking_step >= 2 %}complete{% endif %}">
-        <i>{% if order.tracking_step >= 2 %}✓{% else %}2{% endif %}</i><b>Em entrega</b><span>Seu pedido está a caminho</span>
+      <div class="progress-step {% if order.tracking_step >= 2 %}complete{% endif %} {% if order.tracking_step == 2 %}current{% endif %}" data-progress-step="2">
+        <i>{% if order.tracking_step >= 2 %}✓{% else %}2{% endif %}</i><b>Preparando</b><span>Separando suas peças</span>
       </div>
-      <div class="progress-step {% if order.tracking_step >= 3 %}complete{% endif %}">
-        <i>{% if order.tracking_step >= 3 %}✓{% else %}3{% endif %}</i><b>Entregue</b><span>Pedido no destino</span>
+      <div class="progress-step {% if order.tracking_step >= 3 %}complete{% endif %} {% if order.tracking_step == 3 %}current{% endif %}" data-progress-step="3">
+        <i>{% if order.tracking_step >= 3 %}✓{% else %}3{% endif %}</i><b>Enviado</b><span>Seu pedido está a caminho</span>
+      </div>
+      <div class="progress-step {% if order.tracking_step >= 4 %}complete{% endif %} {% if order.tracking_step == 4 %}current{% endif %}" data-progress-step="4">
+        <i>{% if order.tracking_step >= 4 %}✓{% else %}4{% endif %}</i><b>Entregue</b><span>Pedido no destino</span>
       </div>
     </section>
   {% endif %}
@@ -32,6 +36,48 @@
     </div>
     <aside class="summary"><span>VALORES</span><div><p>Subtotal</p><b>R$ {{ '%.2f'|format(order.subtotal)|replace('.', ',') }}</b></div><div><p>Desconto</p><b>− R$ {{ '%.2f'|format(order.discount)|replace('.', ',') }}</b></div><div><p>Frete</p><b>R$ {{ '%.2f'|format(order.shipping_cost)|replace('.', ',') }}</b></div><hr><div><h3>Total</h3><h3>R$ {{ '%.2f'|format(order.total)|replace('.', ',') }}</h3></div><p>Pagamento: {{ order.payment.method|upper }} · {{ order.payment.status }}</p></aside>
   </div>
+
+  {% if order.status == 'entregue' %}
+    <section class="order-review-panel" id="avaliar">
+      <div class="order-review-heading">
+        <span>SUA EXPERIÊNCIA</span>
+        <h2>Chegou a hora de avaliar</h2>
+        <p>Sua opinião ajuda outras pessoas a escolher tamanho, caimento e qualidade.</p>
+      </div>
+      <div class="order-review-list">
+        {% set reviewed_products = [] %}
+        {% for item in order.items %}
+          {% set product = item.variant.product %}
+          {% if product.id not in reviewed_products %}
+          {% set _ = reviewed_products.append(product.id) %}
+          {% set review = reviews_by_product.get(product.id) %}
+          <article class="order-review-card">
+            <img src="{{ product.main_image }}" alt="{{ product.name }}">
+            <div>
+              <span>COMPRA VERIFICADA</span>
+              <h3>{{ product.name }}</h3>
+              <p>{{ item.size_name }} · {{ item.color_name }}</p>
+              <form class="review-form" method="post" action="{{ url_for('shop.save_review', slug=product.slug) }}">
+                {{ csrf() }}
+                <input type="hidden" name="return_to" value="{{ url_for('orders.order_detail', order_id=order.id, _anchor='avaliar') }}">
+                <fieldset>
+                  <legend>Sua nota</legend>
+                  <div class="star-picker">
+                    {% for rating in range(5, 0, -1) %}<input id="order-{{ order.id }}-product-{{ product.id }}-rating-{{ rating }}" type="radio" name="rating" value="{{ rating }}" {% if review and review.rating == rating %}checked{% endif %} required><label for="order-{{ order.id }}-product-{{ product.id }}-rating-{{ rating }}" title="{{ rating }} estrelas">★</label>{% endfor %}
+                  </div>
+                </fieldset>
+                <label>Conte como foi sua experiência<textarea name="comment" minlength="10" maxlength="1000" required placeholder="Fale sobre qualidade, tamanho e caimento.">{{ review.comment if review else '' }}</textarea></label>
+                <button class="btn" type="submit">{{ 'Atualizar avaliação' if review else 'Publicar avaliação' }}</button>
+              </form>
+            </div>
+          </article>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+  {% else %}
+    <p class="review-waiting" data-review-waiting aria-live="polite">Estamos simulando a entrega. A avaliação será liberada automaticamente em alguns segundos.</p>
+  {% endif %}
 </section>
 {% endblock %}
 

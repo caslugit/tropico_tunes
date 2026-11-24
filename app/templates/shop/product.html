@@ -80,7 +80,7 @@
         <div><small>Compra verificada</small><button class="btn" type="submit">{{ 'Atualizar avaliação' if current_review else 'Publicar avaliação' }}</button></div>
       </form>
     {% elif current_user.is_authenticated %}
-      <p class="review-notice">Depois que você comprar esta peça, a avaliação será liberada aqui.</p>
+      <p class="review-notice">Depois que esta peça for entregue, a avaliação será liberada no pedido e também aqui.</p>
     {% else %}
       <p class="review-notice"><a href="{{ url_for('auth.login', next=request.path) }}">Entre na sua conta</a> para avaliar uma compra.</p>
     {% endif %}
