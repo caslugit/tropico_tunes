@@ -182,8 +182,11 @@ def test_customer_can_publish_and_update_review_for_purchased_product():
         response = client.post(
             f"/produto/{product.slug}/avaliacao",
             data={"rating": "5", "comment": "Qualidade excelente e ótimo caimento."},
+            follow_redirects=True,
         )
-        assert response.status_code == 302
+        assert response.status_code == 200
+        assert "Sua avaliação foi publicada." in response.get_data(as_text=True)
+        assert "avaliaÃ" not in response.get_data(as_text=True)
         assert Review.query.one().rating == 5
         assert product.average_rating == 5
         assert "Qualidade excelente" in client.get(f"/produto/{product.slug}").get_data(as_text=True)

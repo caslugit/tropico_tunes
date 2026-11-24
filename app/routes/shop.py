@@ -83,7 +83,7 @@ def save_review(slug):
     if rating not in range(1, 6):
         flash("Escolha uma nota de 1 a 5 estrelas.", "error")
     elif not 10 <= len(comment) <= 1000:
-        flash("Conte sua experiÃªncia em um comentÃ¡rio de 10 a 1000 caracteres.", "error")
+        flash("Conte sua experiência em um comentário de 10 a 1000 caracteres.", "error")
     else:
         review = Review.query.filter_by(user_id=current_user.id, product_id=product.id).first()
         if review is None:
@@ -92,7 +92,7 @@ def save_review(slug):
         review.rating = rating
         review.comment = comment
         db.session.commit()
-        flash("Sua avaliaÃ§Ã£o foi publicada.", "success")
+        flash("Sua avaliação foi publicada.", "success")
     return _review_redirect(slug)
 
 
