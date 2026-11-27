@@ -190,6 +190,17 @@ class Coupon(db.Model):
     max_uses = db.Column(db.Integer)
     used_count = db.Column(db.Integer, default=0, nullable=False)
 
+    def is_valid(self, at=None):
+        at = at or utcnow()
+        valid_until = self.valid_until
+        if valid_until and valid_until.tzinfo is None:
+            valid_until = valid_until.replace(tzinfo=timezone.utc)
+        return (
+            self.active
+            and (valid_until is None or valid_until >= at)
+            and (self.max_uses is None or self.used_count < self.max_uses)
+        )
+
     def discount_for(self, subtotal):
         if self.discount_type == "percent":
             return (subtotal * self.value / Decimal("100")).quantize(Decimal("0.01"))

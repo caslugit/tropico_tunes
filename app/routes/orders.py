@@ -1,11 +1,13 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy import update
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import Cart, Coupon, Order, OrderItem, Payment, Review, Shipment
+from app.models import Cart, Coupon, Order, OrderItem, Payment, ProductVariant, Review, Shipment
 from app.services.payment import SimulatedPaymentGateway
 from app.services.shipping import SimulatedShippingService
 
@@ -35,8 +37,8 @@ def checkout():
     discount = Decimal("0.00")
     coupon_code = request.form.get("coupon", "").strip().upper()
     if coupon_code:
-        coupon = Coupon.query.filter_by(code=coupon_code, active=True).first()
-        if coupon and (coupon.max_uses is None or coupon.used_count < coupon.max_uses):
+        coupon = Coupon.query.filter_by(code=coupon_code).first()
+        if coupon and coupon.is_valid():
             discount = coupon.discount_for(cart.subtotal)
         else:
             coupon = None
@@ -44,36 +46,50 @@ def checkout():
     total = cart.subtotal - discount + shipping.price
 
     if request.method == "POST" and request.form.get("action") == "finish":
-        for item in cart.items:
-            if item.quantity > item.variant.stock:
-                flash(f"Estoque insuficiente para {item.variant.product.name}.", "error")
-                return redirect(url_for("cart.view_cart"))
         method = request.form.get("payment_method", "")
         result = SimulatedPaymentGateway().charge(method)
         if not result.approved:
             flash("Forma de pagamento inválida.", "error")
             return redirect(url_for("orders.checkout"))
-        order = Order(
-            user_id=current_user.id,
-            address_text=address.formatted,
-            status="pagamento aprovado",
-            subtotal=cart.subtotal,
-            discount=discount,
-            shipping_cost=shipping.price,
-            total=total,
-        )
-        db.session.add(order)
-        db.session.flush()
-        for item in cart.items:
-            variant = item.variant
-            variant.stock -= item.quantity
-            db.session.add(OrderItem(order_id=order.id, variant_id=variant.id, product_name=variant.product.name, size_name=variant.size.name, color_name=variant.color.name, quantity=item.quantity, unit_price=variant.product.price))
-        db.session.add(Payment(order_id=order.id, method=method, status=result.status, transaction_reference=result.reference, installments=max(1, request.form.get("installments", 1, type=int))))
-        db.session.add(Shipment(order_id=order.id, estimated_delivery=date.today() + timedelta(days=shipping.business_days)))
-        if coupon:
-            coupon.used_count += 1
-        cart.active = False
-        db.session.commit()
+        try:
+            order = Order(
+                user_id=current_user.id,
+                address_text=address.formatted,
+                status="pagamento aprovado",
+                subtotal=cart.subtotal,
+                discount=discount,
+                shipping_cost=shipping.price,
+                total=total,
+            )
+            db.session.add(order)
+            db.session.flush()
+            for item in cart.items:
+                variant = item.variant
+                result_stock = db.session.execute(
+                    update(ProductVariant)
+                    .where(ProductVariant.id == variant.id, ProductVariant.stock >= item.quantity)
+                    .values(stock=ProductVariant.stock - item.quantity)
+                )
+                if result_stock.rowcount != 1:
+                    raise ValueError(f"Estoque insuficiente para {variant.product.name}.")
+                db.session.add(OrderItem(order_id=order.id, variant_id=variant.id, product_name=variant.product.name, size_name=variant.size.name, color_name=variant.color.name, quantity=item.quantity, unit_price=variant.product.price))
+            installments = min(12, max(1, request.form.get("installments", 1, type=int)))
+            db.session.add(Payment(order_id=order.id, method=method, status=result.status, transaction_reference=result.reference, installments=installments))
+            db.session.add(Shipment(order_id=order.id, estimated_delivery=date.today() + timedelta(days=shipping.business_days)))
+            if coupon:
+                coupon.used_count += 1
+            cart.active = False
+            db.session.commit()
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+            return redirect(url_for("cart.view_cart"))
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception("Falha ao concluir checkout do cliente %s", current_user.id)
+            flash("Não foi possível concluir o pedido. Nenhuma cobrança foi realizada.", "error")
+            return redirect(url_for("orders.checkout"))
+        current_app.logger.info("Pedido %s criado pelo cliente %s", order.number, current_user.id)
         flash("Pagamento aprovado e pedido confirmado!", "success")
         return redirect(url_for("orders.order_detail", order_id=order.id))
 
