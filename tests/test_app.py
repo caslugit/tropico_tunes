@@ -2,7 +2,7 @@ from app import create_app
 from app.extensions import db
 from decimal import Decimal
 
-from app.models import Category, Color, Order, OrderItem, Product, ProductVariant, Review, Size, User
+from app.models import Address, Category, Color, Order, OrderItem, Product, ProductVariant, Review, Size, User
 from config import TestConfig
 
 
@@ -38,7 +38,7 @@ def test_registers_customer_account():
         assert user.role == "customer"
 
 
-def test_registers_admin_and_redirects_to_panel():
+def test_public_registration_cannot_create_admin():
     app = create_app(TestConfig)
     with app.app_context():
         db.create_all()
@@ -48,8 +48,8 @@ def test_registers_admin_and_redirects_to_panel():
         )
         user = User.query.filter_by(email="admin@teste.com").one()
         assert response.status_code == 302
-        assert response.location == "/admin"
-        assert user.is_admin
+        assert response.location == "/"
+        assert not user.is_admin
 
 
 def test_order_tracking_step_follows_delivery_status():
@@ -121,6 +121,33 @@ def test_address_normalizes_zip_code_and_state():
         assert response.status_code == 302
         assert user.addresses[0].zip_code == "01001-000"
         assert user.addresses[0].state == "SP"
+
+
+def test_customer_can_edit_and_delete_own_address():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        user = User(name="Cliente", email="editar@teste.com", role="customer")
+        user.set_password("Senha@123")
+        db.session.add(user)
+        db.session.flush()
+        address = Address(user_id=user.id, street="Rua Antiga", number="1", neighborhood="Centro", city="Recife", state="PE", zip_code="50000-000")
+        db.session.add(address)
+        db.session.commit()
+
+        client = app.test_client()
+        client.post("/login", data={"email": user.email, "password": "Senha@123"})
+        response = client.post(f"/perfil/endereco/{address.id}/editar", data={
+            "label": "Trabalho", "street": "Rua Nova", "number": "20", "neighborhood": "Boa Vista",
+            "city": "Recife", "state": "pe", "zip_code": "50010000",
+        })
+        assert response.status_code == 302
+        assert db.session.get(Address, address.id).street == "Rua Nova"
+        assert db.session.get(Address, address.id).label == "Trabalho"
+
+        response = client.post(f"/perfil/endereco/{address.id}/excluir")
+        assert response.status_code == 302
+        assert db.session.get(Address, address.id) is None
 
 
 def create_purchased_product(user):

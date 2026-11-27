@@ -25,7 +25,7 @@ document.querySelectorAll('[data-address-form]').forEach((form) => {
     const cep = cepInput.value.replace(/\D/g, '');
     if (cep.length !== 8 || cep === lastCep) return;
     lastCep = cep;
-    attribution.hidden = true;
+    if (attribution) attribution.hidden = true;
     setStatus('Buscando endereço…', 'loading');
     try {
       const response = await fetch(`https://brasilapi.com.br/api/cep/v2/${cep}`);
@@ -45,7 +45,7 @@ document.querySelectorAll('[data-address-form]').forEach((form) => {
   });
   cepInput.addEventListener('blur', findCep);
 
-  locationButton.addEventListener('click', () => {
+  locationButton?.addEventListener('click', () => {
     if (!navigator.geolocation) {
       setStatus('Seu navegador não oferece localização. Use a busca por CEP.', 'error');
       return;

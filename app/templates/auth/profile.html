@@ -23,11 +23,27 @@
     </div>
     <div class="panel">
       <h2>Endereços</h2>
-      {% for address in current_user.addresses %}<div class="address"><b>{{ address.label }}</b><span>{{ address.formatted }}</span><small>CEP {{ address.zip_code }}</small></div>{% endfor %}
+      {% for address in current_user.addresses %}
+      <details class="address-details saved-address">
+        <summary><b>{{ address.label }}</b> · {{ address.formatted }} · CEP {{ address.zip_code }}</summary>
+        <form method="post" action="{{ url_for('auth.edit_address', address_id=address.id) }}" data-address-form>
+          {{ csrf() }}
+          <label>Identificação<input name="label" value="{{ address.label }}" maxlength="50"></label>
+          <label>CEP<input name="zip_code" value="{{ address.zip_code }}" inputmode="numeric" maxlength="9" required data-cep></label>
+          <p class="address-status" role="status" aria-live="polite" data-address-status>Altere somente os campos necessários.</p>
+          <div class="form-row"><label>Rua<input name="street" value="{{ address.street }}" required></label><label>Número<input name="number" value="{{ address.number }}" required></label></div>
+          <div class="form-row"><label>Bairro<input name="neighborhood" value="{{ address.neighborhood }}" required></label><label>Cidade<input name="city" value="{{ address.city }}" required></label></div>
+          <div class="form-row"><label>UF<input name="state" value="{{ address.state }}" maxlength="2" required></label><label>Complemento<input name="complement" value="{{ address.complement or '' }}"></label></div>
+          <button class="btn">Salvar endereço</button>
+        </form>
+        <form method="post" action="{{ url_for('auth.delete_address', address_id=address.id) }}" onsubmit="return confirm('Excluir este endereço?')">{{ csrf() }}<button class="danger">Excluir endereço</button></form>
+      </details>
+      {% endfor %}
       <details class="address-details">
         <summary>+ Adicionar endereço</summary>
         <form method="post" action="{{ url_for('auth.add_address') }}" data-address-form>
           {{ csrf() }}
+          <label>Identificação<input name="label" value="Principal" maxlength="50"></label>
           <div class="address-assistant">
             <div><b>Encontre seu endereço</b><span>Digite o CEP ou permita uma localização aproximada.</span></div>
             <button type="button" class="location-button" data-use-location>⌖ Usar minha localização</button>
