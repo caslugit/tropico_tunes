@@ -1,2 +1,7 @@
-{% extends 'admin/layout.html' %}{% block admin_content %}<div class="admin-title"><div><span>INTELIGÊNCIA</span><h1>Relatórios</h1></div></div><section class="admin-panel"><h2>Posição atual de estoque por produto</h2><div class="bars">{% for name, stock in best_sellers %}<div><span>{{ name }}</span><i style="width:{{ [stock, 100]|min }}%"></i><b>{{ stock }}</b></div>{% endfor %}</div><p class="notice">O relatório de mais vendidos será populado conforme os pedidos forem realizados.</p></section>{% endblock %}
-
+{% extends 'admin/layout.html' %}
+{% block admin_content %}
+<div class="admin-title"><div><span>INTELIGÊNCIA</span><h1>Relatórios</h1></div></div>
+<div class="stat-grid"><div><span>Pedidos válidos</span><b>{{ sales[0] }}</b></div><div><span>Receita acumulada</span><b>R$ {{ '%.2f'|format(sales[1])|replace('.', ',') }}</b></div></div>
+<section class="admin-panel"><h2>Produtos mais vendidos</h2><div class="table-wrap"><table><thead><tr><th>Produto</th><th>Unidades</th><th>Receita</th></tr></thead><tbody>{% for name, units, revenue in best_sellers %}<tr><td>{{ name }}</td><td>{{ units }}</td><td>R$ {{ '%.2f'|format(revenue)|replace('.', ',') }}</td></tr>{% else %}<tr><td colspan="3">As vendas aparecerão aqui após o primeiro pedido.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="admin-panel"><h2>Posição atual de estoque</h2><div class="bars">{% for name, stock in inventory %}<div><span>{{ name }}</span><i style="width:{{ [stock, 100]|min }}%"></i><b>{{ stock }}</b></div>{% endfor %}</div></section>
+{% endblock %}

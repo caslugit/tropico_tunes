@@ -1,2 +1,17 @@
-{% extends 'admin/layout.html' %}{% from 'macros.html' import csrf %}{% block admin_content %}<div class="admin-title"><div><span>CATÁLOGO</span><h1>Novo produto</h1></div></div><section class="admin-panel"><form method="post" class="admin-form">{{ csrf() }}<div class="form-row"><label>Nome<input name="name" required></label><label>Slug<input name="slug" placeholder="camiseta-nova" required></label></div><label>Descrição<textarea name="description" rows="5" required></textarea></label><div class="form-row"><label>Preço<input type="number" name="price" step="0.01" min="0" required></label><label>Categoria<select name="category_id">{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label></div><label class="check"><input type="checkbox" name="featured"> Produto em destaque</label><button class="btn">Salvar produto</button></form></section>{% endblock %}
-
+{% extends 'admin/layout.html' %}
+{% from 'macros.html' import csrf %}
+{% block admin_content %}
+<div class="admin-title"><div><span>CATÁLOGO</span><h1>{{ 'Editar produto' if product else 'Novo produto' }}</h1></div></div>
+<section class="admin-panel">
+  <form method="post" class="admin-form">
+    {{ csrf() }}
+    <div class="form-row"><label>Nome<input name="name" value="{{ product.name if product else '' }}" required></label>{% if not product %}<label>Slug<input name="slug" placeholder="camiseta-nova" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>{% endif %}</div>
+    <label>Descrição<textarea name="description" rows="5" required>{{ product.description if product else '' }}</textarea></label>
+    <div class="form-row"><label>Preço<input type="number" name="price" step="0.01" min="0.01" value="{{ product.price if product else '' }}" required></label><label>Categoria<select name="category_id">{% for category in categories %}<option value="{{ category.id }}" {% if product and category.id == product.category_id %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label></div>
+    <label>URL da imagem principal<input name="image_url" value="{{ product.main_image if product and product.images else '' }}" placeholder="/static/images/products/produto.jpg"></label>
+    {% if not product %}<div class="form-row"><label>Tamanhos, separados por vírgula<input name="sizes" value="P,M,G,GG"></label><label>Cores, separadas por vírgula<input name="colors" value="Preto"></label></div><label>Estoque inicial por variante<input type="number" name="initial_stock" min="0" value="0"></label>{% endif %}
+    <label class="check"><input type="checkbox" name="featured" {% if product and product.featured %}checked{% endif %}> Produto em destaque</label>
+    <button class="btn">Salvar produto</button>
+  </form>
+</section>
+{% endblock %}
