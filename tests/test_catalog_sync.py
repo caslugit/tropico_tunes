@@ -2,7 +2,7 @@ import unittest
 from decimal import Decimal
 
 from app import create_app
-from app.cli import sync_catalog
+from app.cli import PRODUCTS, sync_catalog
 from app.extensions import db
 from app.models import Category, Product, ProductImage, User
 from config import TestConfig
@@ -40,7 +40,7 @@ class CatalogSyncTest(unittest.TestCase):
         db.session.commit()
 
         synced = Product.query.filter_by(slug="moletom-horizonte").one()
-        self.assertEqual(updated, 1)
+        self.assertEqual(updated, len(PRODUCTS))
         self.assertEqual(User.query.count(), 1)
         self.assertEqual(synced.name, "Moletom Preto TROPICO")
         self.assertEqual(synced.main_image, "/static/images/products/moletom-horizonte.png")
