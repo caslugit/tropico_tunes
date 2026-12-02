@@ -1,11 +1,26 @@
+import os
+from pathlib import Path
+
 from flask import Flask, render_template
 
 from config import Config
 from .extensions import csrf, db, login_manager, migrate
 
 
-def create_app(config_object=Config):
-    app = Flask(__name__, instance_relative_config=True)
+def create_app(config_object=Config, instance_path=None):
+    """Cria a aplicação web.
+
+    O ``instance_path`` configurável permite que a versão desktop mantenha o
+    banco fora da pasta do programa. Dessa forma, atualizações e reinstalações
+    não apagam contas, pedidos ou alterações feitas no painel.
+    """
+    instance_path = instance_path or os.getenv("TROPICO_INSTANCE_PATH")
+    flask_options = {"instance_relative_config": True}
+    if instance_path:
+        flask_options["instance_path"] = str(Path(instance_path).resolve())
+
+    app = Flask(__name__, **flask_options)
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     app.config.from_object(config_object)
 
     db.init_app(app)
