@@ -1,5 +1,28 @@
 # Como usar o TRÓPICO
 
+## Instalação simples no Windows
+
+1. Dê dois cliques em `Instalar-Tropico-Tunes.exe`.
+2. Avance pelo instalador e mantenha marcada a criação do atalho, se desejar.
+3. Abra **Trópico Tunes** pela Área de Trabalho ou pelo Menu Iniciar.
+4. Aguarde alguns segundos na primeira abertura. O sistema prepara o banco e
+   abre a loja automaticamente no navegador.
+5. Minimize a janela do Trópico Tunes enquanto estiver usando a loja. Clique em
+   **Encerrar** nessa janela quando quiser desligar o servidor local.
+
+Não é necessário instalar Python nem executar comandos. Se o aplicativo já
+estiver aberto, clicar novamente no atalho apenas abre a loja no navegador.
+
+O banco, as contas e os pedidos ficam em
+`%LOCALAPPDATA%\TropicoTunes\data\tropico.db`. A desinstalação do programa não
+remove automaticamente esses dados.
+
+### Versão portátil
+
+Extraia todo o conteúdo de `Tropico-Tunes-Portable-Windows.zip` e execute
+`TropicoTunes.exe`. Não mova apenas o `.exe`: a pasta `_internal` precisa ficar
+ao lado dele.
+
 ## Loja estática (GitHub Pages)
 
 A versão estática não exige instalação do Flask. Para testá-la no computador, execute na pasta do projeto:
@@ -14,9 +37,9 @@ Abra <http://127.0.0.1:8765/>. A sacola, os dados da conta e os pedidos demonstr
 
 O terminal é usado somente para iniciar o servidor Flask. Depois que o servidor estiver ligado, todo o sistema é utilizado normalmente pelo navegador.
 
-## Uso rápido no Windows
+## Uso de desenvolvimento no Windows
 
-Se o projeto já foi instalado, dê dois cliques em `iniciar.bat`.
+Se o ambiente de desenvolvimento do projeto já foi instalado, dê dois cliques em `iniciar.bat`.
 
 O terminal permanecerá aberto enquanto o servidor estiver funcionando. Em seguida, abra:
 

@@ -1,5 +1,35 @@
 # TRÓPICO
 
+## Aplicativo para Windows (sem Python)
+
+Para entregar o sistema a outra pessoa, use o instalador pronto:
+
+```text
+release/Instalar-Tropico-Tunes.exe
+```
+
+Ele instala tudo o que a aplicação precisa, cria atalhos no Menu Iniciar e,
+opcionalmente, na Área de Trabalho. Ao abrir o **Trópico Tunes**, o banco é
+preparado automaticamente e a loja abre no navegador. A pessoa que recebe o
+programa não precisa instalar Python, Flask, banco de dados ou usar o terminal.
+
+Também existe um pacote portátil em
+`release/Tropico-Tunes-Portable-Windows.zip`. Basta extrair a pasta inteira e
+executar `TropicoTunes.exe`.
+
+Os dados locais ficam em `%LOCALAPPDATA%\TropicoTunes\data`, fora da pasta do
+programa, e por isso sobrevivem a atualizações. O servidor aceita conexões
+somente do próprio computador (`127.0.0.1`).
+
+Para gerar uma nova versão no Windows:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-windows.ps1
+```
+
+O script compila o executável, o ZIP portátil e o instalador. As instruções de
+desenvolvimento abaixo continuam válidas para quem for alterar o código.
+
 ## Versão estática para GitHub Pages
 
 A raiz deste repositório agora contém uma versão estática e funcional da loja, pronta para o GitHub Pages. Ela preserva o mesmo front-end e oferece catálogo, busca, filtros, página de produto, variações, sacola persistente, cupom `BEMVINDO10`, checkout demonstrativo, conta local, histórico de pedidos e modo claro/escuro.
@@ -37,7 +67,7 @@ E-commerce e sistema administrativo para uma marca brasileira de streetwear. O M
 
 O guia completo para instalação, acesso à loja, checkout e painel administrativo está em **[COMO_USAR.md](COMO_USAR.md)**.
 
-No Windows, após concluir a primeira instalação, também é possível iniciar o sistema dando dois cliques em **`iniciar.bat`**. A janela aberta deve permanecer em execução enquanto o site estiver sendo utilizado.
+Para desenvolvimento no Windows, após concluir a instalação manual, também é possível iniciar o sistema dando dois cliques em **`iniciar.bat`**. Para distribuir a aplicação, prefira o instalador descrito no início deste arquivo.
 
 ## Tecnologias
 
