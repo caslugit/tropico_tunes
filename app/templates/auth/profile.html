@@ -44,10 +44,10 @@
         <form method="post" action="{{ url_for('auth.add_address') }}" data-address-form>
           {{ csrf() }}
           <label>Identificação<input name="label" value="Principal" maxlength="50"></label>
-          <div class="address-assistant">
+          {% if config.get('ADDRESS_GEOLOCATION_ENABLED', true) %}<div class="address-assistant">
             <div><b>Encontre seu endereço</b><span>Digite o CEP ou permita uma localização aproximada.</span></div>
             <button type="button" class="location-button" data-use-location>⌖ Usar minha localização</button>
-          </div>
+          </div>{% endif %}
           <label>CEP<input name="zip_code" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" required data-cep></label>
           <p class="address-status" role="status" aria-live="polite" data-address-status>Preencha o CEP para buscar rua, bairro, cidade e estado.</p>
           <div class="form-row"><label>Rua<input name="street" autocomplete="address-line1" required></label><label>Número<input name="number" autocomplete="address-line2" required></label></div>

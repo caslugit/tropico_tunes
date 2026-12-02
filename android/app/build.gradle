@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+def repositoryRoot = rootProject.projectDir.parentFile
+
+def stagePython = tasks.register('stageTropicoPython', Sync) {
+    from(repositoryRoot) {
+        include 'app/**', 'config.py'
+        exclude '**/__pycache__/**', '**/*.pyc'
+    }
+    into layout.buildDirectory.dir('generated/tropicoPython')
+}
+
+android {
+    namespace 'br.com.tropico.tunes'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.com.tropico.tunes'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.12'
+        def buildPythonPath = providers.environmentVariable('TROPICO_BUILD_PYTHON').orNull
+        if (buildPythonPath) {
+            buildPython(buildPythonPath)
+        }
+        pip {
+            install('-r', new File(repositoryRoot, 'requirements.txt').absolutePath)
+            install('greenlet==3.0.1')
+        }
+    }
+    sourceSets {
+        getByName('main') {
+            srcDir(stagePython)
+        }
+    }
+}
+
+// Chaquopy reads its Python sources in separate tasks from AGP's preBuild.
+tasks.configureEach {
+    if (name.endsWith('PythonSources')) {
+        dependsOn(stagePython)
+    }
+}

@@ -1,5 +1,22 @@
 # TRÓPICO
 
+## Aplicativo Android
+
+O app inclui a loja Flask, o painel administrativo e um banco SQLite local.
+Veja [como instalar e usar](COMO_USAR.md#aplicativo-android).
+
+Para gerar o APK de teste, configure `ANDROID_HOME` com o caminho do Android SDK
+com a plataforma 35 e as Build Tools 35.0.0. Use JDK 17+ e Python 3.12.
+Se precisar escolher o executável do Python, defina `TROPICO_BUILD_PYTHON`
+com o caminho completo dele. No Windows, a partir da raiz:
+
+```powershell
+.\android\gradlew.bat -p android :app:assembleDebug
+```
+
+O APK assinado para teste fica em `android/app/build/outputs/apk/debug/app-debug.apk`.
+Para distribuir o arquivo de teste, use o nome `Tropico-Tunes-Android.apk`.
+
 ## Aplicativo para Windows (sem Python)
 
 Para entregar o sistema a outra pessoa, use o instalador pronto:

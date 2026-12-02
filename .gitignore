@@ -10,4 +10,8 @@ dist/
 release/
 *.spec
 packaging/TropicoTunes.ico
+android/.gradle/
+android/.sdk/
+android/.kotlin/
+android/local.properties
 

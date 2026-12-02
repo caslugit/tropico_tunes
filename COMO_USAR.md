@@ -1,5 +1,18 @@
 # Como usar o TRÓPICO
 
+## Aplicativo Android
+
+1. Abra o arquivo `Tropico-Tunes-Android.apk` no celular Android e toque em **Instalar**.
+2. Se o Android solicitar, permita a instalação de apps pelo aplicativo que abriu o APK.
+3. Toque em **Trópico Tunes** na lista de aplicativos e aguarde a preparação inicial do banco.
+4. Use **Entrar** com uma das contas de demonstração abaixo. A conta de administrador libera o painel na opção **Conta**.
+
+O APK é para Android 7.0 ou superior em aparelhos de 64 bits (ARM64 ou x86-64).
+Contas, pedidos e estoque são salvos no próprio aparelho. A desinstalação apaga
+os dados locais. Pagamento e frete são simulações. No app, digite o endereço
+manualmente ou use a consulta de CEP. A consulta, as fontes e algumas imagens
+dependem de internet.
+
 ## Instalação simples no Windows
 
 1. Dê dois cliques em `Instalar-Tropico-Tunes.exe`.

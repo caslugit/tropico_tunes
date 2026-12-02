@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/product-options.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css', v='20261124-1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css', v='20261201-1') }}">
 </head>
 <body>
   <div class="announcement">FRETE GRÁTIS ACIMA DE R$ 399 · BRASIL EM CADA FIO</div>
@@ -38,7 +38,7 @@
             <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button>Sair da conta</button></form>
           </div>
         </details>
-      {% else %}<a href="{{ url_for('auth.login') }}">Entrar</a>{% endif %}
+      {% else %}<a class="sign-in-link" href="{{ url_for('auth.login') }}">Entrar</a>{% endif %}
       <a class="cart-link" href="{{ url_for('cart.view_cart') if current_user.is_authenticated else url_for('auth.login') }}">Sacola <b>{{ cart_count }}</b></a>
     </div>
   </header>

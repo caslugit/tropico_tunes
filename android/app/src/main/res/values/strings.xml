@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trópico Tunes</string>
+    <string name="starting">Preparando a loja…</string>
+    <string name="startup_error">Não foi possível abrir a loja local.</string>
+    <string name="retry">Tentar novamente</string>
+</resources>

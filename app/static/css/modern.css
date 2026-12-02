@@ -14,3 +14,9 @@
 @media(max-width:650px){.account-menu summary span{display:none}.account-menu summary:before{content:"◯";font-size:17px}.account-menu summary i{display:none}.account-menu>div{position:fixed;top:66px;left:12px;right:12px;width:auto}}
 .address-details>form{gap:13px!important}.address-assistant{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px;background:linear-gradient(120deg,#e7ead0,#f0e2d8)}.address-assistant div{display:flex;flex-direction:column;gap:3px}.address-assistant b{font-size:13px}.address-assistant span{font-size:11px;color:var(--muted)}.location-button{flex:none;padding:11px 13px;border:1px solid var(--ink);background:transparent;font-size:11px;font-weight:700}.location-button:hover{background:var(--ink);color:#fff}.location-button:disabled{opacity:.5;cursor:wait}.address-status{min-height:18px;margin:-4px 0 2px;font-size:11px;color:var(--muted)}.address-status[data-type="success"]{color:#285638}.address-status[data-type="error"]{color:#9b321b}.address-status[data-type="loading"]{color:#725d19}.address-attribution{font-size:10px;color:var(--muted)}.address-attribution a{text-decoration:underline}
 @media(max-width:650px){.address-assistant{align-items:stretch;flex-direction:column}.location-button{width:100%}}
+
+@media (max-width: 650px) {
+  .header-actions > a.sign-in-link { display: inline; }
+  .account-menu summary span { display: inline; }
+  .account-menu summary::before { content: none; }
+}
